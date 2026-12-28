@@ -1,36 +1,36 @@
 # NAQUX AI
 
-Unified AI workspace built with Next.js, TypeScript, and React.
+Responsive AI workspace built with Next.js, React and TypeScript. The same web interface can be packaged as an Android app with Capacitor.
 
 ## Current status
+- Responsive dark-first workspace with optional light theme.
+- Local browser conversation history.
+- File selection UI (file names only; upload processing is not connected).
+- AI provider responses, authentication, server-side file processing and cloud-synced history are not connected yet.
 
-The repository now contains the initial Next.js application foundation and a responsive chat interface.
+## Cloudflare Workers deployment
+The project uses Next.js static export and Cloudflare Workers Static Assets. Add these GitHub Actions repository secrets under Settings → Secrets and variables → Actions:
+- `CLOUDFLARE_API_TOKEN`: API token with permission to deploy Workers.
+- `CLOUDFLARE_ACCOUNT_ID`: Cloudflare account ID.
 
-**Important:** The chat screen is currently a frontend preview. It does not yet call OpenAI, Gemini, Claude, or another model. Provider adapters, secure server-side API routes, authentication, persistent chat history, and file processing are planned follow-up work.
+Every push to `main` runs `npm ci`, `npm run build`, then `npx wrangler deploy`. The first successful deployment provides a `workers.dev` URL unless a custom domain is configured.
 
-## Requirements
-
-- Node.js 20.9+
-- npm
-
-## Run locally
-
+## Android APK
+Capacitor configuration is included. On a machine with Android Studio and Android SDK:
 ```bash
-npm install
+npm ci
+npm run build
+npx cap add android
+npx cap sync android
+npx cap open android
+```
+Build a signed APK/AAB from Android Studio. The web interface is shared between the website and Android app.
+
+## Local development
+```bash
+npm ci
 npm run dev
 ```
 
-Open http://localhost:3000.
-
-## Security
-
-Provider API keys must be stored in server-side environment variables (for example, in the deployment platform's environment settings). Never commit API keys to this repository or expose them in browser code.
-
-## Roadmap
-
-1. Secure provider adapter layer and server-side chat endpoint.
-2. Provider/model selection for OpenAI, Gemini, and Claude.
-3. Authentication and persistent chat history.
-4. File and image input.
-5. Search and tool integrations.
-6. Usage controls and deployment configuration.
+## AI integration
+Connect providers through secure server-side endpoints and store provider API keys as Cloudflare Worker secrets. Never put provider API keys in browser code or commit them to Git.

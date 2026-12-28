@@ -1,6 +1,12 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "naqux-ai",
+  "main": "src/worker.ts",
   "compatibility_date": "2026-12-29",
-  "assets": { "directory": "./out", "not_found_handling": "single-page-application" }
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  }
 }

@@ -39,7 +39,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
     return json({ error: { code: "AUTH_NOT_CONFIGURED", message: "Verifikasi akun belum dikonfigurasi pada Cloudflare." } }, 503);
   }
   try {
-    const authResponse = await fetch(`${env.SUPABASE_URL.replace(/\\/$/, "")}/auth/v1/user`, {
+    const authResponse = await fetch(`${env.SUPABASE_URL.replace(/\/$/, "")}/auth/v1/user`, {
       headers: {
         apikey: env.SUPABASE_ANON_KEY,
         authorization,

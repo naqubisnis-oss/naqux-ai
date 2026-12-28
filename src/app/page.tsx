@@ -1,145 +1,40 @@
 "use client";
-
 import { useEffect, useRef, useState } from "react";
-
-type Message = { role: "user" | "assistant"; content: string };
-type Chat = { id: number; title: string; messages: Message[] };
-
-const starters = [
-  { icon: "✳", title: "Tulis apa saja", text: "Bantu saya menyusun ide dan membuat tulisan yang jelas." },
-  { icon: "⌘", title: "Bantu coding", text: "Jelaskan kode atau bantu saya merancang aplikasi." },
-  { icon: "▤", title: "Analisis informasi", text: "Ringkas informasi ini dan temukan poin pentingnya." },
-  { icon: "◇", title: "Rencana & strategi", text: "Buatkan rencana kerja yang terstruktur dan realistis." },
+type Message = { role: "user"; content: string; files?: string[] };
+type Chat = { id: string; title: string; updatedAt: number; messages: Message[] };
+const suggestions = [
+ {icon:"✳",title:"Tulis & kembangkan ide",detail:"Ubah gagasan menjadi tulisan yang terstruktur.",prompt:"Bantu saya mengembangkan ide menjadi tulisan yang terstruktur."},
+ {icon:"⌘",title:"Bangun sesuatu",detail:"Rancang aplikasi, produk, atau solusi teknis.",prompt:"Bantu saya merancang sebuah aplikasi dari awal."},
+ {icon:"◫",title:"Analisis informasi",detail:"Temukan pola, poin penting, dan kesimpulan.",prompt:"Bantu saya menganalisis informasi dan menemukan poin penting."},
+ {icon:"◇",title:"Susun strategi",detail:"Buat rencana kerja yang jelas dan realistis.",prompt:"Buatkan rencana kerja yang jelas dan realistis."}
 ];
-
-export default function Home() {
-  const [prompt, setPrompt] = useState("");
-  const [chats, setChats] = useState<Chat[]>([]);
-  const [activeId, setActiveId] = useState<number | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [model, setModel] = useState("NAQUX Default");
-  const [modelOpen, setModelOpen] = useState(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const activeChat = chats.find((chat) => chat.id === activeId);
-  const messages = activeChat?.messages ?? [];
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("naqux-chats");
-      if (saved) setChats(JSON.parse(saved) as Chat[]);
-    } catch { /* Ignore invalid local history. */ }
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem("naqux-chats", JSON.stringify(chats));
-  }, [chats]);
-
-  function newChat() {
-    setActiveId(null);
-    setPrompt("");
-    setMenuOpen(false);
-    textareaRef.current?.focus();
-  }
-
-  function sendMessage() {
-    const value = prompt.trim();
-    if (!value) return;
-    const id = activeId ?? Date.now();
-    const first = !activeChat;
-    const nextMessages: Message[] = [...messages, { role: "user", content: value }];
-    if (first) {
-      setChats((current) => [{ id, title: value.slice(0, 42), messages: nextMessages }, ...current]);
-      setActiveId(id);
-    } else {
-      setChats((current) => current.map((chat) => chat.id === id ? { ...chat, messages: nextMessages } : chat));
-    }
-    setPrompt("");
-  }
-
-  function chooseStarter(text: string) {
-    setPrompt(text);
-    textareaRef.current?.focus();
-  }
-
-  return (
-    <div className="app-shell">
-      {menuOpen && <button className="mobile-scrim" aria-label="Tutup menu" onClick={() => setMenuOpen(false)} />}
-      <aside className={menuOpen ? "sidebar sidebar-open" : "sidebar"}>
-        <div className="sidebar-head">
-          <a className="brand" href="#" onClick={(event) => { event.preventDefault(); newChat(); }}>
-            <span className="brand-mark">N</span><span className="brand-name">NAQUX</span>
-          </a>
-          <button className="icon-button sidebar-close" aria-label="Tutup navigasi" onClick={() => setMenuOpen(false)}>×</button>
-          <button className="icon-button sidebar-collapse" aria-label="Tutup navigasi" onClick={() => setMenuOpen(false)}>◧</button>
-        </div>
-        <button className="new-chat" onClick={newChat}><span>＋</span> Chat baru</button>
-        <div className="side-section">
-          <div className="side-label">RUANG KERJA</div>
-          <button className="side-link selected" onClick={newChat}><span>◉</span> Chat</button>
-          <div className="side-label history-label">TERBARU</div>
-          <div className="history-list">
-            {chats.length === 0 ? <p className="empty-history">Percakapan Anda akan muncul di sini.</p> : chats.map((chat) => (
-              <button key={chat.id} className={activeId === chat.id ? "history-item history-active" : "history-item"} onClick={() => { setActiveId(chat.id); setMenuOpen(false); }}>{chat.title}</button>
-            ))}
-          </div>
-        </div>
-        <div className="sidebar-bottom">
-          <div className="profile-avatar">N</div>
-          <div className="profile-copy"><strong>NAQUX Workspace</strong><span>Preview version</span></div>
-          <span className="profile-more">•••</span>
-        </div>
-      </aside>
-
-      <main className="main-panel">
-        <header className="topbar">
-          <div className="topbar-left">
-            <button className="icon-button mobile-menu" aria-label="Buka navigasi" onClick={() => setMenuOpen(true)}>☰</button>
-            <div className="model-wrap">
-              <button className="model-select" onClick={() => setModelOpen(!modelOpen)}>{model} <span>⌄</span></button>
-              {modelOpen && <div className="model-menu">
-                {["NAQUX Default", "OpenAI", "Gemini", "Claude"].map((name) => <button key={name} onClick={() => { setModel(name); setModelOpen(false); }}>{name}{name === model ? "  ✓" : ""}</button>)}
-                <small>Provider tersedia setelah integrasi API.</small>
-              </div>}
-            </div>
-          </div>
-          <button className="share-button" onClick={() => { if (navigator.share) void navigator.share({ title: "NAQUX AI", url: location.href }); else navigator.clipboard?.writeText(location.href); }}>↗ <span>Bagikan</span></button>
-        </header>
-
-        <section className={messages.length ? "conversation conversation-active" : "conversation"}>
-          {messages.length === 0 ? (
-            <div className="welcome">
-              <div className="welcome-symbol">✳</div>
-              <h1>Apa yang bisa saya bantu?</h1>
-              <p>Mulai percakapan dengan NAQUX. Satu ruang kerja untuk ide, analisis, dan produktivitas Anda.</p>
-              <div className="starter-grid">
-                {starters.map((item) => <button className="starter-card" key={item.title} onClick={() => chooseStarter(item.text)}><span className="starter-icon">{item.icon}</span><strong>{item.title}</strong><span>{item.text}</span></button>)}
-              </div>
-            </div>
-          ) : (
-            <div className="message-list">
-              {messages.map((message, index) => <div className={message.role === "user" ? "message-row user-row" : "message-row"} key={index}>
-                {message.role === "assistant" && <span className="message-logo">N</span>}
-                <div className={message.role === "user" ? "message user-message" : "message"}>{message.content}</div>
-              </div>)}
-              <div className="backend-note">Pesan tersimpan di riwayat lokal. Respons AI belum aktif karena provider API belum dikonfigurasi.</div>
-            </div>
-          )}
-        </section>
-
-        <footer className="composer-zone">
-          <div className="composer">
-            <textarea ref={textareaRef} value={prompt} onChange={(event) => setPrompt(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); } }} placeholder="Kirim pesan ke NAQUX" rows={1} />
-            <div className="composer-bottom">
-              <div className="composer-actions">
-                <button className="attach-button" onClick={() => alert("Fitur lampiran akan diaktifkan pada tahap integrasi berikutnya.")}>＋ <span>Lampirkan</span></button>
-                <button className="attach-button" onClick={() => setModelOpen(!modelOpen)}>◈ <span>{model}</span></button>
-              </div>
-              <button className="send-button" aria-label="Kirim pesan" onClick={sendMessage} disabled={!prompt.trim()}>↑</button>
-            </div>
-          </div>
-          <p className="composer-disclaimer">NAQUX dapat membuat kesalahan. Periksa kembali informasi penting.</p>
-        </footer>
-      </main>
-    </div>
-  );
+export default function Home(){
+ const [prompt,setPrompt]=useState(""); const [chats,setChats]=useState<Chat[]>([]); const [activeId,setActiveId]=useState<string|null>(null);
+ const [menuOpen,setMenuOpen]=useState(false); const [theme,setTheme]=useState<"dark"|"light">("dark"); const [files,setFiles]=useState<string[]>([]); const [loaded,setLoaded]=useState(false);
+ const textareaRef=useRef<HTMLTextAreaElement>(null); const fileRef=useRef<HTMLInputElement>(null);
+ const activeChat=chats.find(c=>c.id===activeId); const messages=activeChat?.messages??[];
+ useEffect(()=>{try{const saved=localStorage.getItem("naqux-chats-v2");const t=localStorage.getItem("naqux-theme");if(saved)setChats(JSON.parse(saved) as Chat[]);if(t==="light"||t==="dark")setTheme(t);}catch{/* ignore invalid local data */}setLoaded(true);},[]);
+ useEffect(()=>{if(loaded)localStorage.setItem("naqux-chats-v2",JSON.stringify(chats));},[chats,loaded]);
+ useEffect(()=>{document.documentElement.dataset.theme=theme;if(loaded)localStorage.setItem("naqux-theme",theme);},[theme,loaded]);
+ function newChat(){setActiveId(null);setPrompt("");setFiles([]);setMenuOpen(false);textareaRef.current?.focus();}
+ function sendMessage(){const value=prompt.trim();if(!value&&files.length===0)return;const id=activeId??crypto.randomUUID();const msg:Message={role:"user",content:value,files};setChats(current=>{const existing=current.find(c=>c.id===id);if(existing)return current.map(c=>c.id===id?{...c,updatedAt:Date.now(),messages:[...c.messages,msg]}:c);return[{id,title:(value||files[0]||"Percakapan baru").slice(0,46),updatedAt:Date.now(),messages:[msg]},...current];});setActiveId(id);setPrompt("");setFiles([]);if(textareaRef.current)textareaRef.current.style.height="auto";}
+ function removeChat(id:string){setChats(current=>current.filter(c=>c.id!==id));if(activeId===id)setActiveId(null);}
+ return <div className="app-shell">
+ {menuOpen&&<button className="mobile-scrim" aria-label="Tutup navigasi" onClick={()=>setMenuOpen(false)}/>}
+ <aside className={menuOpen?"sidebar sidebar-open":"sidebar"}>
+  <div className="sidebar-head"><button className="brand" onClick={newChat} aria-label="NAQUX beranda"><span className="brand-mark">N</span><span className="brand-name">NAQUX</span></button><button className="icon-button sidebar-close" aria-label="Tutup navigasi" onClick={()=>setMenuOpen(false)}>×</button><button className="icon-button sidebar-collapse" aria-label="Tutup navigasi" onClick={()=>setMenuOpen(false)}>◧</button></div>
+  <button className="new-chat" onClick={newChat}><span>＋</span> Percakapan baru</button>
+  <div className="side-section"><div className="side-label">WORKSPACE</div><button className="side-link selected" onClick={newChat}><span>◉</span> Chat AI <span className="side-link-arrow">⌘ K</span></button><div className="side-label history-label">RIWAYAT</div>
+   <div className="history-list">{chats.length===0?<p className="empty-history">Percakapan Anda akan tampil di sini.</p>:chats.slice().sort((a,b)=>b.updatedAt-a.updatedAt).map(chat=><div className={activeId===chat.id?"history-wrap history-active":"history-wrap"} key={chat.id}><button className="history-item" onClick={()=>{setActiveId(chat.id);setMenuOpen(false);}}>{chat.title}</button><button className="history-delete" aria-label={"Hapus "+chat.title} onClick={()=>removeChat(chat.id)}>×</button></div>)}</div>
+  </div>
+  <div className="sidebar-bottom"><div className="profile-avatar">N</div><div className="profile-copy"><strong>NAQUX Workspace</strong><span>AI workspace</span></div><span className="online-dot"/></div>
+ </aside>
+ <main className="main-panel">
+  <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" aria-label="Buka navigasi" onClick={()=>setMenuOpen(true)}>☰</button><div className="topbar-brand">NAQUX <span>AI</span></div><span className="topbar-divider">/</span><span className="topbar-context">Workspace</span></div><div className="topbar-actions"><span className="status-pill"><i/> Preview</span><button className="icon-button theme-button" aria-label="Ganti tema" title="Ganti tema" onClick={()=>setTheme(theme==="dark"?"light":"dark")}>{theme==="dark"?"☼":"☾"}</button></div></header>
+  <section className={messages.length?"conversation conversation-active":"conversation"}>
+   {messages.length===0?<div className="welcome"><div className="welcome-eyebrow"><span className="welcome-spark">✳</span> YOUR AI WORKSPACE</div><h1>Halo, ada yang bisa<br/><span>NAQUX bantu hari ini?</span></h1><p>Satu ruang untuk berpikir lebih jauh, bekerja lebih cerdas, dan mewujudkan ide.</p><div className="starter-grid">{suggestions.map(item=><button className="starter-card" key={item.title} onClick={()=>{setPrompt(item.prompt);textareaRef.current?.focus();}}><span className="starter-icon">{item.icon}</span><span className="starter-arrow">↗</span><strong>{item.title}</strong><span className="starter-detail">{item.detail}</span></button>)}</div></div>
+   :<div className="message-list"><div className="conversation-heading"><span>CONVERSATION</span><strong>{activeChat?.title}</strong></div>{messages.map((message,index)=><div className="message-row user-row" key={index}><div className="message user-message">{message.content}{message.files&&message.files.length>0&&<div className="message-files">{message.files.map(file=><span key={file}>▧ {file}</span>)}</div>}</div><div className="user-avatar">N</div></div>)}<div className="integration-notice"><span>✳</span><div><strong>Mesin AI belum dihubungkan</strong><p>Antarmuka sudah siap. Untuk menerima jawaban AI, endpoint provider dan API key perlu dikonfigurasi secara aman di server.</p></div></div></div>}
+  </section>
+  <footer className="composer-zone"><div className="composer">{files.length>0&&<div className="file-chips">{files.map(file=><span key={file}>▧ {file}<button onClick={()=>setFiles(current=>current.filter(item=>item!==file))} aria-label={"Hapus "+file}>×</button></span>)}</div>}<textarea ref={textareaRef} value={prompt} onChange={event=>{setPrompt(event.target.value);const el=event.target;el.style.height="auto";el.style.height=Math.min(el.scrollHeight,180)+"px";}} onKeyDown={event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();sendMessage();}}} placeholder="Tanyakan apa saja kepada NAQUX..." rows={1}/><div className="composer-bottom"><div className="composer-actions"><input ref={fileRef} className="visually-hidden" type="file" multiple onChange={event=>setFiles(current=>[...current,...Array.from(event.target.files??[]).map(file=>file.name)])}/><button className="attach-button" onClick={()=>fileRef.current?.click()}><span className="attach-plus">＋</span><span>Tambahkan file</span></button><span className="model-label"><span className="model-dot"/> NAQUX Assistant</span></div><button className="send-button" aria-label="Kirim pesan" onClick={sendMessage} disabled={!prompt.trim()&&files.length===0}>↑</button></div></div><p className="composer-disclaimer">NAQUX AI bisa melakukan kesalahan. Verifikasi informasi penting.</p></footer>
+ </main></div>;
 }

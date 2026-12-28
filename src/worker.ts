@@ -4,7 +4,7 @@ export interface Env {
   AI_API_KEY?: string;
   AI_MODEL?: string;
   SUPABASE_URL?: string;
-  SUPABASE_ANON_KEY?: string;
+  SUPABASE_PUBLISHABLE_KEY?: string;
 }
 
 type ChatRole = "user" | "assistant";
@@ -35,13 +35,13 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
   if (!authorization?.startsWith("Bearer ")) {
     return json({ error: { code: "UNAUTHORIZED", message: "Silakan masuk sebelum menggunakan chat." } }, 401);
   }
-  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
     return json({ error: { code: "AUTH_NOT_CONFIGURED", message: "Verifikasi akun belum dikonfigurasi pada Cloudflare." } }, 503);
   }
   try {
     const authResponse = await fetch(`${env.SUPABASE_URL.replace(/\/$/, "")}/auth/v1/user`, {
       headers: {
-        apikey: env.SUPABASE_ANON_KEY,
+        apikey: env.SUPABASE_PUBLISHABLE_KEY,
         authorization,
       },
     });

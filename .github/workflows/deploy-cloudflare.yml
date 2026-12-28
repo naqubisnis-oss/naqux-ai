@@ -35,6 +35,10 @@ jobs:
       - run: npm run build
       - run: npx cap add android
       - run: npx cap sync android
+      - name: Generate official NAQUX launcher icons
+        run: |
+          python3 -m pip install --user Pillow
+          python3 scripts/generate-android-icons.py
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
